@@ -1,0 +1,20 @@
+[package]
+name = "safir-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Native desktop GUI of Safir Pack Converter."
+
+[[bin]]
+name = "safir-app"
+path = "src/main.rs"
+
+[dependencies]
+safir-core = { workspace = true }
+safir-integrations = { workspace = true }
+anyhow = { workspace = true }
+eframe = { version = "0.35", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+rfd = "0.15"
+fluent-egui = { version = "0.1.0", default-features = false, features = ["glow"] }
+# Native backends: Windows/macOS use their platform defaults; Linux supports X11 and Wayland.

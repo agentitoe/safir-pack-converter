@@ -1,0 +1,11 @@
+[tasks.gui]
+command = "cargo"
+args = ["build", "--release", "-p", "safir-app"]
+
+[tasks.tui]
+command = "cargo"
+args = ["build", "--release", "-p", "safir-cli"]
+
+[tasks.check]
+command = "cargo"
+args = ["check", "--workspace"]

@@ -1,0 +1,124 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+            suffix: windows-x86_64
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+            suffix: linux-x86_64
+          - os: macos-13
+            target: x86_64-apple-darwin
+            archive: tar.gz
+            suffix: macos-x86_64
+          - os: macos-14
+            target: aarch64-apple-darwin
+            archive: tar.gz
+            suffix: macos-aarch64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Linux GUI dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            pkg-config \
+            libx11-dev \
+            libxcb1-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libgl-dev
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Build release binaries
+        run: |
+          cargo build --release --locked --target ${{ matrix.target }} -p safir-app -p safir-cli
+
+      - name: Run tests
+        run: cargo test --workspace --locked
+
+      - name: Prepare Windows archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $staging = "safir-pack-converter-${{ matrix.suffix }}"
+          New-Item -ItemType Directory -Force -Path $staging | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/safir-app.exe" "$staging/safir-app.exe"
+          Copy-Item "target/${{ matrix.target }}/release/safir.exe" "$staging/safir.exe"
+          Copy-Item README.md "$staging/README.md"
+          Compress-Archive -Path "$staging/*" -DestinationPath "$staging.zip"
+
+      - name: Prepare Unix archive
+        if: runner.os != 'Windows'
+        run: |
+          staging="safir-pack-converter-${{ matrix.suffix }}"
+          mkdir -p "$staging"
+          cp "target/${{ matrix.target }}/release/safir-app" "$staging/safir-app"
+          cp "target/${{ matrix.target }}/release/safir" "$staging/safir"
+          cp README.md "$staging/README.md"
+          tar -czf "$staging.tar.gz" "$staging"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: safir-${{ matrix.suffix }}
+          path: |
+            safir-pack-converter-${{ matrix.suffix }}.zip
+            safir-pack-converter-${{ matrix.suffix }}.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-22.04
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: safir-*
+          merge-multiple: true
+
+      - name: Generate checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true

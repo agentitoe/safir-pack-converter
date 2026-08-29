@@ -1,0 +1,20 @@
+[package]
+name = "safir-cli"
+description = "Command line interface of Safir Pack Converter."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "safir"
+path = "src/main.rs"
+
+[dependencies]
+safir-core = { workspace = true }
+safir-integrations = { workspace = true }
+anyhow = { workspace = true }
+clap = { workspace = true }
+tracing = { workspace = true }
+ratatui = "0.30.2"
+crossterm = "0.29"

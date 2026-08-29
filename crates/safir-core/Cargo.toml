@@ -1,0 +1,25 @@
+[package]
+name = "safir-core"
+description = "Plugin-independent conversion engine for Safir Pack Converter (Java -> Bedrock resource packs)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+rayon = { workspace = true }
+zip = { workspace = true }
+walkdir = { workspace = true }
+image = { workspace = true }
+uuid = { workspace = true }
+indexmap = { workspace = true }
+regex = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3.10"
