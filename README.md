@@ -203,21 +203,15 @@ safir-pack-converter/
 
 The engine does not know plugin-specific details. Adapters implement a shared contract, contribute resources to the intermediate representation, and record non-fatal diagnostics.
 
+### Component architecture
+
+![Safir component architecture](docs/diagrams/architecture.svg)
+
 ### Conversion pipeline
 
-```text
-Input
-  → ZIP/directory loading
-  → analysis and detection
-  → integration adapters
-  → Safir intermediate representation
-  → model, texture, animation, and font conversion
-  → Bedrock generation
-  → optional Geyser mappings
-  → optimization
-  → validation
-  → .mcpack output
-```
+![Safir conversion pipeline](docs/diagrams/conversion-pipeline.svg)
+
+The pipeline keeps detection, conversion, optimization, and validation separate so diagnostics remain inspectable and unsupported resources can be reported without aborting the entire conversion.
 
 ---
 
@@ -507,13 +501,14 @@ Distributing the application as an `.app` or `.dmg` still requires macOS-specifi
 
 The repository includes a GitHub Actions release workflow at `.github/workflows/release.yml`.
 
+On every push to `main`, the workflow reads the workspace version from `Cargo.toml` and publishes or updates the corresponding release using the tag `v<version>`. On every push to `dev`, it publishes or updates the development release using the fixed tag `dev`. Manual runs only build and upload workflow artifacts.
+
 It builds both release binaries for the following targets:
 
 | Platform | Target | Artifact |
 |---|---|---|
 | Windows x86_64 | `x86_64-pc-windows-msvc` | `.zip` |
 | Linux x86_64 | `x86_64-unknown-linux-gnu` | `.tar.gz` |
-| macOS Intel | `x86_64-apple-darwin` | `.tar.gz` |
 | macOS Apple Silicon | `aarch64-apple-darwin` | `.tar.gz` |
 
 Each archive contains:
@@ -526,16 +521,31 @@ The workflow runs formatting-independent compilation, workspace tests, and creat
 
 ### Creating a release
 
-Push a version tag beginning with `v`:
+For a production release, update `version` in the root `Cargo.toml` and push to `main`:
 
-```bash
-git tag v0.1.0
-git push origin v0.1.0
+```toml
+version = "0.1.0"
 ```
 
-GitHub Actions then builds every platform in parallel and publishes all archives and `SHA256SUMS` to the corresponding GitHub Release. The repository must have Actions enabled and the workflow token must be allowed to write repository contents.
+```bash
+git push origin main
+```
 
-The workflow can also be started manually from the GitHub Actions tab, but manual runs build and upload workflow artifacts rather than publishing a Release because no version tag is present.
+This creates or updates the GitHub Release tagged `v0.1.0`. To publish a development build, push to `dev`; it always uses the fixed tag `dev`:
+
+```bash
+git push origin dev
+```
+
+GitHub Actions builds every platform in parallel and publishes all archives and `SHA256SUMS` to the corresponding GitHub Release. The repository must have Actions enabled and the workflow token must be allowed to write repository contents.
+
+The workflow can also be started manually from the GitHub Actions tab, but manual runs only build and upload workflow artifacts.
+
+### Release workflow
+
+![Safir release workflow](docs/diagrams/release-workflow.svg)
+
+The `main` and `dev` releases are updated by their fixed tag strategy: changing the version in `Cargo.toml` changes the next production release tag, while development builds always reuse `dev`.
 
 ## Development
 
