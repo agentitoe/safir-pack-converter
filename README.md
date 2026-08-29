@@ -622,15 +622,6 @@ cargo check -p safir-app
 - Add exportable custom profiles.
 - Improve accessibility, scaling, and translations.
 
-### Distribution
-
-- Automate cross-platform builds in CI.
-- Publish binaries for Windows, Linux, and macOS.
-- Generate an installable Windows `.msi`/`.exe` package.
-- Generate a signed and notarized macOS `.app`/`.dmg`.
-- Generate Linux `.deb`, `.rpm`, and/or `.AppImage` packages.
-- Publish checksums and release notes.
-
 ### Conversion engine
 
 - Expand CraftEngine and BetterModels coverage by version.
